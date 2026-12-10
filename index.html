@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKA Environment · Enforcement Lead Monitor</title>
+<style>body.locked > :not(#gate) { display: none !important; }</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="css/styles.css?v=8">
+</head>
+<body class="locked">
+<div id="gate" class="gate">
+  <form id="gateForm" class="gate-card" autocomplete="off">
+    <div class="wordmark"><img src="assets/ska-logo.webp" alt=""><b>SKA Environment</b><span>Enforcement Lead Monitor, demo access</span></div>
+    <input id="gatePass" type="password" placeholder="Password" aria-label="Password" required>
+    <button class="btn primary" type="submit">Unlock</button>
+    <div id="gateErr" class="gate-err" role="alert"></div>
+  </form>
+</div>
+<header class="top">
+  <div class="wordmark"><img src="assets/ska-logo.webp" alt=""><b>SKA Environment</b><span>Enforcement leads from EPA ECHO and TCEQ records</span></div>
+  <nav class="tabs" id="mainTabs">
+    <button class="tab active" data-view="leads">Leads</button>
+    <button class="tab" data-view="sources">Sources &amp; scoring</button>
+    <button class="tab" data-view="profile">SKA profile</button>
+  </nav>
+  <div class="top-actions">
+    <span id="lastRun" class="muted small"></span>
+    <button class="btn ghost" id="settingsBtn" title="Drafting and AI settings">Settings</button>
+    <button class="btn ghost" id="bulkContactsBtn" title="AI web research for phone/email on Hot and Warm leads">Find contacts (AI)</button>
+    <button class="btn ghost" id="exportBtn">Export CSV</button>
+    <button class="btn ghost" id="lockBtn" title="Lock this dashboard">Lock</button>
+  </div>
+</header>
+
+<div id="runBanner" class="banner hidden"></div>
+
+<main>
+  <!-- LEADS VIEW -->
+  <section id="view-leads" class="view">
+    <div class="stats" id="kpis"></div>
+
+    <div class="charts">
+      <div><h2>Enforcement actions per week, last 13 weeks</h2><div id="chartWeeks" class="chart"></div></div>
+      <div><h2>Leads by SKA service</h2><div id="chartServices" class="chart"></div></div>
+      <div><h2>Leads by source</h2><div id="chartSources" class="chart"></div></div>
+    </div>
+
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search company, facility, city, county, RN, citation…">
+      <div class="seg" id="gradeChips" role="group" aria-label="Lead grade">
+        <button data-g="A" class="on">Hot</button>
+        <button data-g="B" class="on">Warm</button>
+        <button data-g="C" class="on">Nurture</button>
+        <button data-g="D">Low</button>
+      </div>
+      <select id="fSource"><option value="">All sources</option></select>
+      <select id="fService"><option value="">All services</option></select>
+      <select id="fSegment"><option value="">All segments</option></select>
+      <select id="fStatus"><option value="">All statuses</option></select>
+      <div class="range" role="group" aria-label="Action date range">
+        <select id="fDays" aria-label="Date preset">
+          <option value="">Any date</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="month">This month</option>
+          <option value="custom">Custom range</option>
+        </select>
+        <input type="date" id="fFrom" aria-label="From date"><span class="muted">to</span><input type="date" id="fTo" aria-label="To date">
+        <button class="btn sm ghost hidden" id="fClear" type="button">Clear</button>
+      </div>
+      <select id="fDist">
+        <option value="">Any distance</option><option value="60">≤ 60 mi of Katy</option>
+        <option value="150">≤ 150 mi</option><option value="300">≤ 300 mi</option>
+      </select>
+      <label class="small"><input type="checkbox" id="fDeadline"> Has deadline</label>
+      <span id="count" class="muted small"></span>
+    </div>
+    <div id="rangeNote" class="range-note hidden"></div>
+
+    <div class="table-wrap">
+      <table id="leadTable">
+        <thead><tr>
+          <th data-sort="score">Score</th>
+          <th data-sort="company">Company / facility</th>
+          <th data-sort="latest_date">Latest action</th>
+          <th>Source</th>
+          <th>Service fit</th>
+          <th data-sort="recent_penalties" class="num">Penalties</th>
+          <th data-sort="next_deadline">Deadline</th>
+          <th data-sort="distance_mi" class="num">Miles</th>
+          <th>Status</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="empty" class="empty hidden"></div>
+    </div>
+  </section>
+
+  <!-- SOURCES VIEW -->
+  <section id="view-sources" class="view hidden">
+    <div class="grid2">
+      <div class="panel"><h2>Last collection run</h2><div id="sourceStatus"></div></div>
+      <div class="panel"><h2>AI assistant</h2><div id="aiStatus"></div></div>
+    </div>
+    <div class="panel prose">
+      <h2>Public records monitored</h2>
+      <table class="plain">
+        <tr><th>Source</th><th>What it tells us</th><th>Why it matters for SKA</th></tr>
+        <tr><td><b>TCEQ Notices of Violation</b><br><span class="muted small">data.texas.gov · mwzi-gyw7</span></td><td>Violations found during a TCEQ investigation, with Category A/B/C rule citations.</td><td>The facility has a corrective-action deadline. Fast help keeps it from escalating.</td></tr>
+        <tr><td><b>TCEQ Notices of Enforcement</b><br><span class="muted small">rua3-iswk</span></td><td>Cases referred to formal enforcement. A penalty and agreed order are coming.</td><td>Highest urgency: corrective documentation can reduce penalties.</td></tr>
+        <tr><td><b>TCEQ Violation Citations</b><br><span class="muted small">gyd4-wuys</span></td><td>Plain-text allegations, compliance due dates, repeat flags.</td><td>Personalization and deadline tracking.</td></tr>
+        <tr><td><b>TCEQ Administrative Orders</b> &amp; <b>Civil Judgments</b><br><span class="muted small">u66a-qggj · 7ift-kbgd</span></td><td>Final orders with assessed penalties and ordering provisions.</td><td>Technical requirements must be met on a schedule.</td></tr>
+        <tr><td><b>TCEQ Complaints</b><br><span class="muted small">tdzs-qqjn</span></td><td>Citizen complaints tied to a regulated entity (odor, dust, discharge).</td><td>Early signal, before a violation is issued.</td></tr>
+        <tr><td><b>TCEQ Compliance History</b><br><span class="muted small">mich-cjem</span></td><td>Performer classification (High / Satisfactory / Unsatisfactory).</td><td>Unsatisfactory performers face more scrutiny and need ongoing help.</td></tr>
+        <tr><td><b>EPA TRI facility records</b><br><span class="muted small">data.epa.gov Envirofacts</span></td><td>Public contact name, phone and email, and parent company, filed by facilities that report toxic releases.</td><td>A named person to call, without AI or paid data.</td></tr>
+        <tr><td><b>EPA ECHO</b><br><span class="muted small">echodata.epa.gov REST</span></td><td>Formal and informal enforcement under CAA, CWA, RCRA, plus SNC/HPV flags, penalties, permit IDs, TRI and RMP registration.</td><td>Federal and state-reported actions; lets SKA expand beyond Texas.</td></tr>
+      </table>
+    </div>
+    <div class="panel prose">
+      <h2>How lead quality is scored (0–100)</h2>
+      <table class="plain">
+        <tr><th>Factor</th><th>Max</th><th>Logic</th></tr>
+        <tr><td>Recency</td><td>25</td><td>≤7 days 25 · ≤14 22 · ≤30 18 · ≤60 12 · ≤90 8 · older 4.</td></tr>
+        <tr><td>Severity</td><td>30</td><td>Civil judgment 30 · Admin order 26 · NOE 24 · EPA/State formal 22 · NOV 14 · informal 12 · complaint 7. Extra points for SNC/HPV and penalties of $10k or more.</td></tr>
+        <tr><td>Service fit</td><td>20</td><td>Rule citations (30 TAC chapter, TWC 26, THSC 382/361), programs and allegation text mapped to SKA services. Drinking-water-only issues score low.</td></tr>
+        <tr><td>Geography</td><td>15</td><td>≤60 mi of Katy or a Houston-area county 15 · ≤150 mi 11 · elsewhere in Texas 8–9 · other SKA states 5.</td></tr>
+        <tr><td>Momentum</td><td>10</td><td>Multiple actions, repeat violations, Unsatisfactory performer, 4+ quarters in non-compliance, deadline within 45 days.</td></tr>
+        <tr><td>Segment</td><td>×</td><td>Public utilities, MUDs, cities and ISDs ×0.75 (slower procurement) · federal facilities ×0.5.</td></tr>
+      </table>
+      <p><b>Grades:</b> <span class="gA">Hot 75+</span>, <span class="gB">Warm 60–74</span>, <span class="gC">Nurture 45–59</span>, <span class="gD">Low under 45</span>.</p>
+    </div>
+  </section>
+
+  <!-- PROFILE VIEW -->
+  <section id="view-profile" class="view hidden"><div id="profile"></div></section>
+</main>
+
+<!-- DETAIL DRAWER -->
+<aside id="drawer" class="drawer hidden">
+  <div class="drawer-head">
+    <div>
+      <div id="dTitle" class="d-title"></div>
+      <div id="dSub" class="muted"></div>
+    </div>
+    <button class="btn" id="closeDrawer">Close</button>
+  </div>
+  <nav class="tabs sub" id="dTabs">
+    <button class="tab active" data-dt="overview">Overview</button>
+    <button class="tab" data-dt="record">Enforcement record</button>
+    <button class="tab" data-dt="contact">Contact</button>
+    <button class="tab" data-dt="outreach">Outreach</button>
+    <button class="tab" data-dt="crm">Pipeline</button>
+  </nav>
+  <div id="dBody" class="drawer-body"></div>
+</aside>
+<div id="scrim" class="scrim hidden"></div>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Settings</h2>
+    <label>Sender name for drafts <input id="sSender" type="text"></label>
+    <label>Claude API key <span class="muted small">(optional: turns on AI drafts and contact research; saved only in this browser)</span>
+      <input id="sKey" type="password" placeholder="sk-ant-..." autocomplete="off"></label>
+    <label>Claude model <input id="sModel" type="text" placeholder="claude-opus-5-5"></label>
+    <div class="row">
+      <button class="btn sm ghost" id="sBackup" type="button">Download pipeline backup</button>
+      <button class="btn sm ghost" id="sRestore" type="button">Restore backup</button>
+      <input id="sRestoreFile" type="file" accept="application/json" class="hidden">
+    </div>
+    <div class="row-end">
+      <button class="btn ghost" id="sCancel">Cancel</button>
+      <button class="btn primary" id="sSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="js/gate.js?v=8"></script>
+<script src="js/profile.js?v=8"></script>
+<script src="js/outreach.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets
+.env
+*.key
+
+# Private pipeline notes and contacts (stay on your machine)
+data/crm.json
+data/*.tmp
+
+# OS
+.DS_Store
+data/leads.json
+data/seen.json
+data/settings.json
