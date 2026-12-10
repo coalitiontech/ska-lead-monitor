@@ -7,7 +7,7 @@
  */
 window.SKA = window.SKA || {};
 (function () {
-  const DAYS = 30, COLLECT_DAYS = 150;
+  const DAYS = 30, COLLECT_DAYS = 150, VERSION = 2;
   const iso = (d) => d.toISOString().slice(0, 10);
   const minus = (isoDate, n) => { const d = new Date(isoDate + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - n); return iso(d); };
 
@@ -48,12 +48,12 @@ window.SKA = window.SKA || {};
     leads.forEach((l) => (l.first_seen = generated_at));
     const ranges = Object.values(windows);
     return {
-      generated_at, lookback_days: DAYS, window_mode: "latest 30 days per source", windows,
+      generated_at, builder_version: VERSION, lookback_days: DAYS, window_mode: "latest 30 days per source", windows,
       since: ranges.length ? ranges.map((w) => w.since).sort()[0] : minus(today, DAYS - 1),
       until: ranges.length ? ranges.map((w) => w.until).sort().pop() : today,
       source_status: status, signal_count: signals.length, leads,
     };
   }
 
-  SKA.snapshot = { build, windowPerSource, DAYS };
+  SKA.snapshot = { build, windowPerSource, DAYS, VERSION };
 })();

@@ -36,7 +36,7 @@ window.SKA = window.SKA || {};
   }
 
   async function get(path) {
-    const r = await fetch(EF + path + "/JSON");
+    const r = await fetch(EF + path + "/JSON", { cache: "no-store" });
     if (!r.ok) throw new Error("Envirofacts HTTP " + r.status);
     const j = await r.json();
     return Array.isArray(j) ? j : [];

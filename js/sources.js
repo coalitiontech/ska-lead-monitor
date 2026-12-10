@@ -19,7 +19,7 @@ window.SKA = window.SKA || {};
     let last;
     for (let i = 0; i < tries; i++) {
       try {
-        const r = await fetch(url + qs, { headers: { Accept: "application/json" } });
+        const r = await fetch(url + qs, { headers: { Accept: "application/json" }, cache: "no-store" });
         if (!r.ok) {
           const body = (await r.text()).slice(0, 200);
           last = new Error(`HTTP ${r.status}: ${body}`);

@@ -13,6 +13,7 @@
 </head>
 <body>
 <h1>Build the dashboard's data snapshot</h1>
+<p><b>Builder version 2</b> (latest 30 days per source). If this line is missing, reload with Cmd+Shift+R.</p>
 <p>Collects TCEQ and EPA ECHO (Texas) enforcement records and keeps <b>the latest 30 days of each source</b>:
 the 30 days ending at that source's newest published record. TCEQ publishes about once a month, roughly a
 month behind, so its window ends earlier than EPA's. The builder then scores the leads, looks up public
@@ -21,17 +22,18 @@ contacts in EPA TRI, and downloads <code>snapshot.json</code>. Put that file in 
 <p>Run this on a network that can reach data.texas.gov. It takes two to four minutes.</p>
 <button id="go">Build snapshot</button>
 <div id="log"></div>
-<script src="../js/profile.js"></script>
-<script src="../js/sources.js"></script>
-<script src="../js/engine.js"></script>
-<script src="../js/contacts.js"></script>
-<script src="../js/snapshot.js"></script>
+<script src="../js/profile.js?v=2"></script>
+<script src="../js/sources.js?v=2"></script>
+<script src="../js/engine.js?v=2"></script>
+<script src="../js/contacts.js?v=2"></script>
+<script src="../js/snapshot.js?v=2"></script>
 <script>
 const log = (m) => { document.getElementById("log").textContent += m + "\n"; };
 document.getElementById("go").onclick = async (e) => {
   e.target.disabled = true;
   document.getElementById("log").textContent = "";
   try {
+    log(`Builder version ${SKA.snapshot.VERSION}: latest ${SKA.snapshot.DAYS} days per source.`);
     let step = "";
     const snap = await SKA.snapshot.build((m) => { if (m !== step) log((step = m)); });
     const tceq = snap.source_status.TCEQ;
