@@ -6,8 +6,10 @@ permitting support.
 
 It is **pure HTML, CSS and JavaScript**: no server, no build step, no dependencies.
 
-**The dashboard shows a fixed snapshot.** It covers enforcement actions from the 30 days before the
-snapshot was taken, stored in `data/snapshot.json`. The dashboard never fetches new records, either
+**The dashboard shows a fixed snapshot,** stored in `data/snapshot.json`. Each source contributes its
+latest 30 days: the 30 days ending at that source's newest published record. TCEQ publishes its datasets
+about once a month, roughly a month behind, so its window ends earlier than EPA's. The header shows each
+source's date range. The dashboard never fetches new records, either
 automatically or on request. Pipeline notes and settings are saved in the browser's local storage.
 
 ## Run it
@@ -22,15 +24,15 @@ Any static web server works. Pick one:
   `data/snapshot.json` from a file. Use a local server.
 
 **Filtering by date:** the date filter above the table shows leads with an enforcement action between
-two dates within the snapshot's 30-day window, or use a preset such as Last 7 days.
+two dates within the snapshot's date range, or use a preset such as Last 7 days.
 
 ## Updating the data (optional)
 
 The live dashboard does not update itself. To replace the snapshot with newer records:
 1. Open `tools/build-snapshot.html` through a local server (`python3 -m http.server 8080`, then
    http://localhost:8080/tools/build-snapshot.html) on a network that can reach data.texas.gov.
-2. Click **Build snapshot**. It collects the last 30 days of TCEQ and EPA ECHO (Texas) records, scores
-   them, looks up EPA TRI contacts, and downloads `snapshot.json` (one to three minutes).
+2. Click **Build snapshot**. It collects TCEQ and EPA ECHO (Texas) records, keeps the latest 30 days of
+   each source, scores them, looks up EPA TRI contacts, and downloads `snapshot.json` (two to four minutes).
 3. Replace `data/snapshot.json` with the downloaded file, then commit and push.
 
 ## Password
@@ -107,7 +109,7 @@ The run summary on **Sources & scoring** lists how many notices fell into each g
 - `js/outreach.js`: template drafts, plus Claude drafts and contact research
 - `js/app.js`: UI, loads the snapshot, local storage, CSV export, backup and restore
 - `data/snapshot.json`: the 30-day data snapshot the dashboard shows
-- `tools/build-snapshot.html`: builds a new snapshot (uses `js/sources.js`, `js/engine.js`, `js/contacts.js`)
+- `tools/build-snapshot.html`: builds a new snapshot (uses `js/snapshot.js`, `js/sources.js`, `js/engine.js`, `js/contacts.js`)
 - `data/site/`: full text scraped from skaenvironment.com (pages and 39 blog posts), for reference
 
 ## Your data

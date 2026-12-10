@@ -127,9 +127,21 @@ function toast(msg) {
 }
 
 /* ------------------------------------------------------------------ load */
+const fmtShort = (iso) => (iso ? new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—");
+/* Date range per source family. Each source keeps the 30 days up to its newest record, so TCEQ ends earlier than EPA. */
+function familyRanges() {
+  const w = DATA.windows || {}, fam = {};
+  for (const [src, r] of Object.entries(w)) {
+    const name = src === "EPA ECHO" ? "EPA" : "TCEQ", f = (fam[name] ||= { name, since: r.since, until: r.until });
+    if (r.since < f.since) f.since = r.since;
+    if (r.until > f.until) f.until = r.until;
+  }
+  const out = Object.values(fam).sort((a, b) => (a.name === "TCEQ" ? -1 : 1));
+  return out.length ? out : [{ name: "Actions", since: DATA.since, until: DATA.until }];
+}
 async function load() {
   [DATA, STATUS] = await Promise.all([api("/api/leads"), api("/api/status")]);
-  $("#lastRun").textContent = DATA.generated_at ? `Enforcement actions ${fmtDate(DATA.since)} to ${fmtDate(DATA.until)}` : "No data";
+  $("#lastRun").textContent = DATA.generated_at ? familyRanges().map((f) => `${f.name} ${fmtShort(f.since)} to ${fmtShort(f.until)}`).join(" · ") : "No data";
   if (DATA.since) { $("#fFrom").min = $("#fTo").min = DATA.since; $("#fFrom").max = $("#fTo").max = DATA.until; }
   fillFilters();
   renderKpis();
@@ -436,7 +448,8 @@ function renderSources() {
   const st = DATA.source_status || {};
   $("#sourceStatus").innerHTML = DATA.generated_at ? `<div class="kv">
       <div>Snapshot taken</div><div>${new Date(DATA.generated_at).toLocaleString()}</div>
-      <div>Actions covered</div><div>${fmtDate(DATA.since)} to ${fmtDate(DATA.until)} (${DATA.lookback_days || 30} days)</div>
+      <div>Actions covered</div><div>${DATA.windows ? `The latest ${DATA.lookback_days || 30} days of each source, ending at its newest published record` : `${fmtDate(DATA.since)} to ${fmtDate(DATA.until)}`}</div>
+      ${Object.entries(DATA.windows || {}).map(([src, w]) => `<div>${esc(src)}</div><div>${fmtDate(w.since)} to ${fmtDate(w.until)} · ${w.records} records</div>`).join("")}
       ${Object.entries(st).map(([k, v]) => `<div>${esc(k)}</div><div>${v.signals != null ? `${v.signals} records` : v.found != null ? `${v.total} leads with a contact (${v.found} new, ${v.checked} checked)` : ""}${v.seconds != null ? ` in ${v.seconds}s` : ""}${(v.errors || []).length ? `<div class="sub err-text">${v.errors.map(esc).join("<br>")}</div>` : ""}</div>`).join("")}
       <div>Updates</div><div>None. This is a fixed snapshot; the dashboard does not fetch new records.</div>
     </div>` : `<div class="muted">No data.</div>`;
@@ -495,7 +508,7 @@ function onRangeChange() {
   $("#fClear").classList.toggle("hidden", !(from || to));
   const note = $("#rangeNote"), since = DATA.since;
   if (from && since && $("#fFrom").value < since) {
-    note.textContent = `This dashboard holds enforcement actions from ${fmtDate(since)} to ${fmtDate(DATA.until)}, so nothing earlier can show.`;
+    note.textContent = `This dashboard holds enforcement actions from ${fmtDate(since)} to ${fmtDate(DATA.until)} (${familyRanges().map((f) => `${f.name} ${fmtShort(f.since)} to ${fmtShort(f.until)}`).join(", ")}), so nothing earlier can show.`;
     note.classList.remove("hidden");
   } else note.classList.add("hidden");
   renderTable();

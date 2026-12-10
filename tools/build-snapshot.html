@@ -13,50 +13,37 @@
 </head>
 <body>
 <h1>Build the dashboard's data snapshot</h1>
-<p>Collects the last <b>30 days</b> of TCEQ and EPA ECHO (Texas) enforcement records, scores them, looks up public
+<p>Collects TCEQ and EPA ECHO (Texas) enforcement records and keeps <b>the latest 30 days of each source</b>:
+the 30 days ending at that source's newest published record. TCEQ publishes about once a month, roughly a
+month behind, so its window ends earlier than EPA's. The builder then scores the leads, looks up public
 contacts in EPA TRI, and downloads <code>snapshot.json</code>. Put that file in the repo at
 <code>data/snapshot.json</code> and publish to update the dashboard. The dashboard itself never fetches records.</p>
-<p>Run this on a network that can reach data.texas.gov. It takes one to three minutes.</p>
+<p>Run this on a network that can reach data.texas.gov. It takes two to four minutes.</p>
 <button id="go">Build snapshot</button>
 <div id="log"></div>
 <script src="../js/profile.js"></script>
 <script src="../js/sources.js"></script>
 <script src="../js/engine.js"></script>
 <script src="../js/contacts.js"></script>
+<script src="../js/snapshot.js"></script>
 <script>
-const DAYS = 30;
 const log = (m) => { document.getElementById("log").textContent += m + "\n"; };
 document.getElementById("go").onclick = async (e) => {
   e.target.disabled = true;
   document.getElementById("log").textContent = "";
   try {
-    const now = new Date(), until = now.toLocaleDateString("en-CA");
-    const since = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - DAYS));
     let step = "";
-    const progress = (m) => { if (m !== step) log((step = m)); };
-    const status = {}, signals = [];
-    let t0 = Date.now();
-    const tc = await SKA.sources.collectTceq(since, { include_complaints: true }, progress);
-    signals.push(...tc.signals);
-    status.TCEQ = { signals: tc.signals.length, errors: tc.errors, seconds: Math.round((Date.now() - t0) / 100) / 10 };
-    t0 = Date.now();
-    const ec = await SKA.sources.collectEcho(["TX"], since, progress);
-    signals.push(...ec.signals);
-    status["EPA ECHO"] = { signals: ec.signals.length, errors: ec.errors, seconds: Math.round((Date.now() - t0) / 100) / 10 };
-    log(`Collected ${tc.signals.length} TCEQ and ${ec.signals.length} EPA records.`);
-    if (!tc.signals.length && tc.errors.length) log("WARNING: no TCEQ records. " + tc.errors.join(" | "));
-    const leads = SKA.engine.buildLeads(signals, until);
-    t0 = Date.now();
-    status["Public contacts"] = { ...(await SKA.contacts.attach(leads, progress)), seconds: Math.round((Date.now() - t0) / 100) / 10 };
-    const generated_at = new Date().toISOString();
-    leads.forEach((l) => (l.first_seen = generated_at));
-    const snap = { generated_at, since: since.toISOString().slice(0, 10), until, lookback_days: DAYS,
-      source_status: status, signal_count: signals.length, leads };
+    const snap = await SKA.snapshot.build((m) => { if (m !== step) log((step = m)); });
+    const tceq = snap.source_status.TCEQ;
+    log("");
+    for (const [src, w] of Object.entries(snap.windows)) log(`${src}: ${w.records} records, ${w.since} to ${w.until}`);
+    log(`Collected ${tceq.signals} TCEQ and ${snap.source_status["EPA ECHO"].signals} EPA records.`);
+    if (!tceq.signals) log("WARNING: no TCEQ records. " + (tceq.errors || []).join(" | "));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(snap)], { type: "application/json" }));
     a.download = "snapshot.json";
     a.click();
-    log(`Done: ${leads.length} leads. snapshot.json downloaded.`);
+    log(`Done: ${snap.leads.length} leads. snapshot.json downloaded.`);
   } catch (err) {
     log("FAILED: " + err.message);
   }
